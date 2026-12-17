@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage orders - My Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="/" class="home">My Store</a></h1>
+    <nav>
+      <a href="/cart.html" class="home">Cart</a>
+      <a href="/orders.html" class="home">My orders</a>
+      <a href="/login.html" class="home">Log in</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Manage orders</h2>
+    <p id="top" class="muted">Loading...</p>
+    <div class="table-wrap">
+      <table class="manage" id="table" hidden>
+        <thead>
+          <tr>
+            <th>Order</th><th>Customer</th><th>Items</th>
+            <th>Deliver to</th><th>Total</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+    const STATUSES = ['Pending', 'Shipped', 'Delivered'];
+
+    async function load() {
+      const top = document.getElementById('top');
+      const me = await (await fetch('/api/me')).json();
+
+      if (!me || !me.isAdmin) {
+        top.innerHTML = 'This page is for the admin only. <a href="/login.html">Log in</a>';
+        return;
+      }
+
+      const orders = await (await fetch('/api/admin/orders')).json();
+      top.textContent = orders.length + ' orders';
+      document.getElementById('table').hidden = false;
+
+      document.getElementById('rows').innerHTML = orders.map(o => `
+        <tr data-id="${o.id}">
+          <td>#${o.id}<br><span class="muted">${esc(o.created_at)}</span></td>
+          <td>${esc(o.customer)}<br><span class="muted">${esc(o.customer_email)}</span></td>
+          <td>${o.items.map(i => i.quantity + ' x ' + esc(i.name)).join('<br>')}</td>
+          <td>${o.address ? esc(o.address) : '-'}</td>
+          <td>$${o.total.toFixed(2)}</td>
+          <td class="actions">
+            <select>
+              ${STATUSES.map(s => `<option ${s === (o.status || 'Pending') ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+            <button data-save>Save</button>
+            <div class="status"></div>
+          </td>
+        </tr>
+      `).join('');
+
+      document.querySelectorAll('[data-save]').forEach(btn => {
+        btn.onclick = async () => {
+          const row = btn.closest('tr');
+          const status = row.querySelector('.status');
+
+          const response = await fetch('/api/admin/orders/' + row.dataset.id + '/status', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: row.querySelector('select').value })
+          });
+          const data = await response.json();
+
+          status.className = 'status ' + (response.ok ? 'ok' : 'error');
+          status.textContent = response.ok ? 'Saved' : data.error;
+        };
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>

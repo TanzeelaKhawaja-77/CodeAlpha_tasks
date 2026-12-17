@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My orders - My Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="/" class="home">My Store</a></h1>
+    <nav>
+      <a href="/cart.html" class="home">Cart</a>
+      <a href="/orders.html" class="home">My orders</a>
+      <a href="/login.html" class="home">Log in</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>My orders</h2>
+    <div id="view"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+
+    async function loadOrders() {
+      const response = await fetch('/api/orders');
+
+      if (response.status === 401) {
+        location.href = '/login.html?next=/orders.html';
+        return;
+      }
+
+      const orders = await response.json();
+      const view = document.getElementById('view');
+
+      if (orders.length === 0) {
+        view.innerHTML = '<p>No orders yet. <a href="/">Start shopping</a></p>';
+        return;
+      }
+
+      view.innerHTML = orders.map(o => `
+        <div class="card" style="margin-bottom:1rem">
+          <div class="body">
+            <h3>Order #${o.id} <span class="badge ${esc((o.status || 'Pending').toLowerCase())}">${esc(o.status || 'Pending')}</span></h3>
+            <p class="muted">${esc(o.created_at)} UTC</p>
+            <p><strong>Deliver to:</strong> ${o.address ? esc(o.address) : '-'}</p>
+            <ul>
+              ${o.items.map(i => `<li>${i.quantity} x ${esc(i.name)} ($${i.price.toFixed(2)})</li>`).join('')}
+            </ul>
+            <p class="price">Total: $${o.total.toFixed(2)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    loadOrders();
+  </script>
+</body>
+</html>

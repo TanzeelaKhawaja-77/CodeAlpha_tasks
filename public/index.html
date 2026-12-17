@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="/" class="home">My Store</a></h1>
+    <nav>
+      <a href="/cart.html" class="home">Cart</a>
+      <a href="/orders.html" class="home">My orders</a>
+      <a href="/login.html" class="home">Log in</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h2>Fresh tea, delivered.</h2>
+      <p>Loose-leaf teas and teaware, picked with care.</p>
+    </section>
+
+    <div class="toolbar">
+      <form id="search" role="search">
+        <input id="q" type="search" placeholder="Search products" aria-label="Search products">
+        <button>Search</button>
+      </form>
+      <div id="chips"></div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <p id="empty" class="muted" hidden>No products match your search.</p>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    let category = '';
+
+    async function loadCategories() {
+      const categories = await (await fetch('/api/categories')).json();
+      const chips = document.getElementById('chips');
+
+      chips.innerHTML = ['All', ...categories].map(c => `
+        <button class="chip ${(c === 'All' ? '' : c) === category ? 'active' : ''}"
+                data-cat="${c === 'All' ? '' : c}">${c}</button>
+      `).join('');
+
+      chips.querySelectorAll('.chip').forEach(button => {
+        button.onclick = () => {
+          category = button.dataset.cat;
+          loadCategories();
+          loadProducts();
+        };
+      });
+    }
+
+    async function loadProducts() {
+      const q = document.getElementById('q').value;
+      const url = '/api/products?q=' + encodeURIComponent(q) +
+                  '&category=' + encodeURIComponent(category);
+
+      const products = await (await fetch(url)).json();
+      document.getElementById('empty').hidden = products.length > 0;
+
+      document.getElementById('grid').innerHTML = products.map(p => `
+        <div class="card">
+          <a class="thumb" href="/product.html?id=${p.id}">
+            <img src="${p.image || ''}" alt="${p.name}" onerror="this.style.display='none'">
+          </a>
+          <div class="body">
+            <h3><a href="/product.html?id=${p.id}">${p.name}</a></h3>
+            <p class="muted">${p.description}</p>
+            <p class="price">$${p.price.toFixed(2)}</p>
+            <p class="muted">${p.stock} in stock</p>
+            <button data-add="${p.id}">Add to cart</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('[data-add]').forEach(button => {
+        button.onclick = () => {
+          Cart.add(Number(button.dataset.add));
+          button.textContent = 'Added!';
+          setTimeout(() => button.textContent = 'Add to cart', 1000);
+        };
+      });
+    }
+
+    document.getElementById('search').onsubmit = e => {
+      e.preventDefault();
+      loadProducts();
+    };
+
+    loadCategories();
+    loadProducts();
+  </script>
+</body>
+</html>

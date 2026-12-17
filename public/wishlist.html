@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wishlist - My Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="/" class="home">My Store</a></h1>
+    <nav>
+      <a href="/cart.html" class="home">Cart</a>
+      <a href="/orders.html" class="home">My orders</a>
+      <a href="/login.html" class="home">Log in</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>My wishlist</h2>
+    <div class="grid" id="grid"></div>
+    <p id="empty" class="muted" hidden>Your wishlist is empty. <a href="/">Browse the shop</a></p>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+
+    async function load() {
+      const response = await fetch('/api/wishlist');
+
+      if (response.status === 401) {
+        location.href = '/login.html?next=/wishlist.html';
+        return;
+      }
+
+      const products = await response.json();
+      document.getElementById('empty').hidden = products.length > 0;
+
+      document.getElementById('grid').innerHTML = products.map(p => `
+        <div class="card">
+          <a class="thumb" href="/product.html?id=${p.id}">
+            <img src="${esc(p.image || '')}" alt="${esc(p.name)}" onerror="this.style.display='none'">
+          </a>
+          <div class="body">
+            <h3><a href="/product.html?id=${p.id}">${esc(p.name)}</a></h3>
+            <p class="price">$${p.price.toFixed(2)}</p>
+            <p class="muted">${p.stock} in stock</p>
+            <button data-add="${p.id}">Add to cart</button>
+            <button data-remove="${p.id}" class="ghost">Remove</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('[data-add]').forEach(btn => {
+        btn.onclick = () => {
+          Cart.add(Number(btn.dataset.add));
+          btn.textContent = 'Added!';
+          setTimeout(() => btn.textContent = 'Add to cart', 1000);
+        };
+      });
+
+      document.querySelectorAll('[data-remove]').forEach(btn => {
+        btn.onclick = async () => {
+          await fetch('/api/wishlist/' + btn.dataset.remove, { method: 'DELETE' });
+          load();
+        };
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>

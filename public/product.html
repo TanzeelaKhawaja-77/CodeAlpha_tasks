@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product - My Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="/" class="home">My Store</a></h1>
+    <nav>
+      <a href="/cart.html" class="home">Cart</a>
+      <a href="/orders.html" class="home">My orders</a>
+      <a href="/login.html" class="home">Log in</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="view"></div>
+    <section id="reviews"></section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+    const stars = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+
+    const id = new URLSearchParams(location.search).get('id');
+
+    async function setupWishlist(productId) {
+      const btn = document.getElementById('wish');
+      const me = await (await fetch('/api/me')).json();
+      let saved = false;
+
+      if (me) {
+        const list = await (await fetch('/api/wishlist')).json();
+        saved = list.some(p => p.id === productId);
+      }
+
+      const paint = () => {
+        btn.textContent = saved ? '♥ Saved to wishlist' : '♡ Add to wishlist';
+      };
+      paint();
+
+      btn.onclick = async () => {
+        if (!me) {
+          location.href = '/login.html?next=/product.html?id=' + encodeURIComponent(id);
+          return;
+        }
+        const r = await fetch('/api/wishlist/' + productId, { method: saved ? 'DELETE' : 'POST' });
+        if (r.ok) {
+          saved = !saved;
+          paint();
+        }
+      };
+    }
+
+    async function loadProduct() {
+      const view = document.getElementById('view');
+      const response = await fetch('/api/products/' + id);
+
+      if (!response.ok) {
+        view.innerHTML = '<p>Product not found. <a href="/">Back to the shop</a></p>';
+        return false;
+      }
+
+      const p = await response.json();
+      document.title = p.name + ' - My Store';
+
+      view.innerHTML = `
+        <div class="detail">
+          <div class="thumb">
+            <img src="${esc(p.image || '')}" alt="${esc(p.name)}" onerror="this.style.display='none'">
+          </div>
+          <div>
+            <h2>${esc(p.name)}</h2>
+            <p id="avg" class="muted"></p>
+            <p>${esc(p.description)}</p>
+            <p class="price">$${p.price.toFixed(2)}</p>
+            <p class="muted">${p.stock} in stock</p>
+            <p>
+              <button id="add">Add to cart</button>
+              <button id="wish" class="ghost">♡ Add to wishlist</button>
+            </p>
+            <p id="note"></p>
+            <p><a href="/">Back to the shop</a></p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('add').onclick = () => {
+        Cart.add(p.id);
+        document.getElementById('note').innerHTML =
+          'Added to cart. <a href="/cart.html">View cart</a>';
+      };
+
+      setupWishlist(p.id);
+      return true;
+    }
+
+    async function loadReviews() {
+      const box = document.getElementById('reviews');
+      const data = await (await fetch('/api/products/' + id + '/reviews')).json();
+      const me = await (await fetch('/api/me')).json();
+
+      const avg = document.getElementById('avg');
+      if (avg) {
+        avg.innerHTML = data.count
+          ? `<span class="stars">${stars(data.average)}</span> ${data.average.toFixed(1)} (${data.count} review${data.count === 1 ? '' : 's'})`
+          : 'No reviews yet';
+      }
+
+      const list = data.reviews.length
+        ? data.reviews.map(r => `
+            <div class="review">
+              <div><span class="stars">${stars(r.rating)}</span> <strong>${esc(r.name)}</strong></div>
+              <div class="muted">${esc(r.created_at)} UTC</div>
+              ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
+            </div>
+          `).join('')
+        : '<p class="muted">Be the first to review this product.</p>';
+
+      const form = me
+        ? `
+          <h3>Write a review</h3>
+          <form id="rf" class="form">
+            <label for="rating">Rating</label>
+            <select id="rating">
+              <option value="5">5 - Excellent</option>
+              <option value="4">4 - Good</option>
+              <option value="3">3 - Okay</option>
+              <option value="2">2 - Poor</option>
+              <option value="1">1 - Terrible</option>
+            </select>
+
+            <label for="comment">Comment (optional)</label>
+            <textarea id="comment" rows="3" maxlength="500"></textarea>
+
+            <p><button>Submit review</button></p>
+            <p id="rmsg"></p>
+          </form>`
+        : '<p><a href="/login.html?next=/product.html?id=' + encodeURIComponent(id) + '">Log in</a> to write a review.</p>';
+
+      box.innerHTML = '<h3>Reviews</h3>' + list + form;
+
+      const rf = document.getElementById('rf');
+      if (rf) {
+        rf.onsubmit = async e => {
+          e.preventDefault();
+          const rmsg = document.getElementById('rmsg');
+
+          const response = await fetch('/api/products/' + id + '/reviews', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              rating: document.getElementById('rating').value,
+              comment: document.getElementById('comment').value
+            })
+          });
+          const result = await response.json();
+
+          if (!response.ok) {
+            rmsg.className = 'error';
+            rmsg.textContent = result.error;
+            return;
+          }
+          loadReviews();
+        };
+      }
+    }
+
+    loadProduct().then(ok => { if (ok) loadReviews(); });
+  </script>
+</body>
+</html>

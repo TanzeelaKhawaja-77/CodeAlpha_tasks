@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cart - My Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="/" class="home">My Store</a></h1>
+    <nav>
+      <a href="/cart.html" class="home">Cart</a>
+      <a href="/orders.html" class="home">My orders</a>
+      <a href="/login.html" class="home">Log in</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Your cart</h2>
+    <div id="view"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const esc = s => String(s).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+
+    async function render() {
+      const view = document.getElementById('view');
+      const items = Cart.get();
+
+      if (items.length === 0) {
+        view.innerHTML = '<p>Your cart is empty. <a href="/">Browse the shop</a></p>';
+        return;
+      }
+
+      let total = 0;
+      let rows = '';
+      const lines = [];
+
+      for (const item of items) {
+        const response = await fetch('/api/products/' + item.id);
+        if (!response.ok) continue;
+        const p = await response.json();
+        total += p.price * item.qty;
+        lines.push({ name: p.name, qty: item.qty, price: p.price });
+        rows += `
+          <tr>
+            <td>${esc(p.name)}</td>
+            <td>$${p.price.toFixed(2)}</td>
+            <td><input type="number" min="1" max="${p.stock}" value="${item.qty}" data-id="${p.id}"></td>
+            <td>$${(p.price * item.qty).toFixed(2)}</td>
+            <td><button data-remove="${p.id}">Remove</button></td>
+          </tr>`;
+      }
+
+      view.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Product</th><th>Price</th><th>Quantity</th><th>Subtotal</th><th></th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p class="total">Total: $${total.toFixed(2)}</p>
+
+        <div class="form" style="margin-left:auto">
+          <label for="address">Delivery address</label>
+          <textarea id="address" rows="3" placeholder="House, street, city"></textarea>
+          <p><button id="place">Place order</button></p>
+          <p id="msg" class="error"></p>
+        </div>
+      `;
+
+      view.querySelectorAll('input[data-id]').forEach(input => {
+        input.onchange = () => {
+          Cart.setQty(Number(input.dataset.id), parseInt(input.value, 10) || 0);
+          render();
+        };
+      });
+
+      view.querySelectorAll('[data-remove]').forEach(button => {
+        button.onclick = () => {
+          Cart.setQty(Number(button.dataset.remove), 0);
+          render();
+        };
+      });
+
+      document.getElementById('place').onclick = async () => {
+        const msg = document.getElementById('msg');
+        const address = document.getElementById('address').value.trim();
+
+        if (!address) {
+          msg.textContent = 'Enter a delivery address.';
+          return;
+        }
+
+        const me = await (await fetch('/api/me')).json();
+        if (!me) {
+          location.href = '/login.html?next=/cart.html';
+          return;
+        }
+
+        const response = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: Cart.get(), address: address })
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          msg.textContent = data.error;
+          return;
+        }
+
+        Cart.save([]);
+        view.innerHTML = `
+          <div class="card" style="max-width:520px">
+            <div class="body">
+              <h3>Thank you, ${esc(me.name)}! Your order is confirmed.</h3>
+              <p class="muted">Order #${data.orderId}</p>
+              <ul>
+                ${lines.map(l => `<li>${l.qty} x ${esc(l.name)} ($${l.price.toFixed(2)})</li>`).join('')}
+              </ul>
+              <p class="price">Total: $${total.toFixed(2)}</p>
+              <p><strong>Deliver to:</strong><br>${esc(address).replace(/\n/g, '<br>')}</p>
+              <p><a href="/orders.html">View my orders</a> | <a href="/">Continue shopping</a></p>
+            </div>
+          </div>
+        `;
+      };
+    }
+
+    render();
+  </script>
+</body>
+</html>

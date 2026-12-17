@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin - My Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="/" class="home">My Store</a></h1>
+    <nav>
+      <a href="/cart.html" class="home">Cart</a>
+      <a href="/orders.html" class="home">My orders</a>
+      <a href="/login.html" class="home">Log in</a>
+    </nav>
+  </header>
+
+  <main class="form">
+    <h2>Add a product</h2>
+        <p><a href="/manage-orders.html">Manage orders</a></p>
+        <p><a href="/manage.html">Manage existing products</a></p>
+    <p id="who" class="muted">Checking login...</p>
+
+    <form id="f">
+      <label for="name">Name</label>
+      <input id="name" type="text" required>
+
+      <label for="description">Description</label>
+      <textarea id="description" rows="3"></textarea>
+
+      <label for="price">Price ($)</label>
+      <input id="price" type="number" step="0.01" min="0" required>
+
+      <label for="stock">Stock</label>
+      <input id="stock" type="number" min="0" required>
+
+      <label for="category">Category (for example Tea or Teaware)</label>
+      <input id="category" type="text">
+
+      <label for="image">Image path (optional, for example /images/oolong.jpg)</label>
+      <input id="image" type="text">
+
+      <p><button>Add product</button></p>
+      <p id="msg"></p>
+    </form>
+  </main>
+<script src="app.js"></script>
+  <script>
+    const get = id => document.getElementById(id).value;
+
+    fetch('/api/me')
+      .then(r => r.json())
+      .then(me => {
+        const who = document.getElementById('who');
+        if (me && me.isAdmin) who.textContent = 'Logged in as admin: ' + me.email;
+        else if (me) who.textContent = 'Logged in as ' + me.email + ' (not admin)';
+        else who.innerHTML = 'You are not logged in. <a href="/login.html?next=/admin.html">Log in</a>';
+      });
+
+    document.getElementById('f').onsubmit = async e => {
+      e.preventDefault();
+      const msg = document.getElementById('msg');
+
+      const response = await fetch('/api/admin/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: get('name'),
+          description: get('description'),
+          price: get('price'),
+          stock: get('stock'),
+          category: get('category'),
+          image: get('image')
+        })
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        msg.className = 'error';
+        msg.textContent = data.error;
+        return;
+      }
+
+      msg.className = '';
+      msg.innerHTML = 'Product added. <a href="/">View the shop</a>';
+      e.target.reset();
+    };
+  </script>
+</body>
+</html>
