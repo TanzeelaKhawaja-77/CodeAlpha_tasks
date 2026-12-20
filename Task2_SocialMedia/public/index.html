@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini Social</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="/">Mini Social</a></h1>
+    <nav></nav>
+  </header>
+
+  <main>
+    <div class="card" id="search-card">
+      <input id="search" type="search" placeholder="Search people" autocomplete="off">
+      <div id="results"></div>
+    </div>
+
+    <div class="card" id="composer" hidden>
+      <textarea id="content" rows="3" maxlength="280" placeholder="What's on your mind?"></textarea>
+      <div class="row">
+        <span class="muted" id="count">280</span>
+        <button id="post">Post</button>
+      </div>
+      <p id="pmsg" class="error"></p>
+    </div>
+
+    <div class="card" id="welcome" hidden>
+      <h2>Welcome to Mini Social</h2>
+      <p><a href="/login.html">Log in or create an account</a> to post, follow and more.</p>
+    </div>
+
+    <div class="tabs" id="tabs" hidden>
+      <button class="tab active" data-feed="all">All posts</button>
+      <button class="tab" data-feed="following">Following</button>
+    </div>
+
+    <div id="feed"></div>
+    <p id="empty" class="muted" hidden></p>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    let me = null;
+    let feed = 'all';
+
+    const profileLink = username =>
+      `<a class="user-link" href="/profile.html?u=${encodeURIComponent(username)}">@${esc(username)}</a>`;
+
+    // ----- Search people -----
+    let searchTimer;
+
+    async function searchUsers(q) {
+      const box = document.getElementById('results');
+
+      if (!q) {
+        box.innerHTML = '';
+        return;
+      }
+
+      const users = await api('/api/users/search?q=' + encodeURIComponent(q));
+
+      box.innerHTML = users.length
+        ? users.map(u => `
+            <a class="person" href="/profile.html?u=${encodeURIComponent(u.username)}">
+              <strong>@${esc(u.username)}</strong>
+              <span class="muted">${esc(u.bio || '')}</span>
+            </a>`).join('')
+        : '<p class="muted">No users found.</p>';
+    }
+
+    document.getElementById('search').oninput = e => {
+      clearTimeout(searchTimer);
+      const q = e.target.value.trim();
+      searchTimer = setTimeout(() => searchUsers(q), 250);
+    };
+
+    // ----- Edit my own post -----
+    function startEdit(postId) {
+      const body = document.getElementById('pbody-' + postId);
+      const oldText = body.textContent;
+
+      body.innerHTML = `
+        <textarea id="edit-${postId}" rows="3" maxlength="280"></textarea>
+        <div class="edit-actions">
+          <button data-save-edit="${postId}">Save</button>
+          <button class="ghost" data-cancel-edit="${postId}">Cancel</button>
+        </div>
+        <p class="error" id="edit-error-${postId}"></p>
+      `;
+
+      const box = document.getElementById('edit-' + postId);
+      box.value = oldText.trim();
+      box.focus();
+
+      body.querySelector('[data-cancel-edit]').onclick = () => {
+        body.innerHTML = '<p>' + esc(oldText) + '</p>';
+      };
+
+      body.querySelector('[data-save-edit]').onclick = async () => {
+        try {
+          await api('/api/posts/' + postId, { method: 'PUT', body: { content: box.value } });
+          loadFeed();
+        } catch (err) {
+          document.getElementById('edit-error-' + postId).textContent = err.message;
+        }
+      };
+    }
+
+    // ----- Comments -----
+    async function loadComments(postId) {
+      const box = document.getElementById('comments-' + postId);
+      const comments = await api('/api/posts/' + postId + '/comments');
+
+      const list = comments.length
+        ? comments.map(c => `
+            <div class="comment">${profileLink(c.username)} ${esc(c.content)}</div>
+          `).join('')
+        : '<p class="muted">No comments yet.</p>';
+
+      const form = me
+        ? `<div class="comment-form">
+             <input type="text" maxlength="200" placeholder="Write a comment..." id="cinput-${postId}">
+             <button data-send="${postId}">Send</button>
+           </div>
+           <p class="error" id="cerr-${postId}"></p>`
+        : '<p class="muted">Log in to comment.</p>';
+
+      box.innerHTML = list + form;
+
+      document.querySelector(`[data-comments="${postId}"]`).textContent =
+        'Comments (' + comments.length + ')';
+
+      const send = box.querySelector('[data-send]');
+      if (send) {
+        send.onclick = async () => {
+          const input = document.getElementById('cinput-' + postId);
+          try {
+            await api('/api/posts/' + postId + '/comments', {
+              method: 'POST',
+              body: { content: input.value }
+            });
+            loadComments(postId);
+          } catch (err) {
+            document.getElementById('cerr-' + postId).textContent = err.message;
+          }
+        };
+      }
+    }
+
+    // ----- Feed -----
+    async function loadFeed() {
+      const posts = await api('/api/posts?feed=' + feed);
+
+      const empty = document.getElementById('empty');
+      empty.hidden = posts.length > 0;
+      empty.textContent = feed === 'following'
+        ? 'No posts yet. Follow someone to see their posts here.'
+        : 'No posts yet. Be the first to post!';
+
+      document.getElementById('feed').innerHTML = posts.map(p => `
+        <div class="card post">
+          <div class="post-head">
+            ${profileLink(p.username)}
+            <span class="muted">${esc(p.created_at)} UTC</span>
+          </div>
+          <div id="pbody-${p.id}"><p>${esc(p.content)}</p></div>
+          <div class="actions">
+            ${me
+              ? `<button class="ghost" data-like="${p.id}" data-on="${p.i_liked}">${p.i_liked ? 'Unlike' : 'Like'} (${p.like_count})</button>`
+              : `<span class="muted">${p.like_count} likes</span>`}
+            <button class="ghost" data-comments="${p.id}">Comments (${p.comment_count})</button>
+            ${me && me.id !== p.user_id
+              ? `<button class="ghost" data-follow="${p.user_id}" data-on="${p.i_follow}">${p.i_follow ? 'Following' : 'Follow'}</button>`
+              : ''}
+            ${me && me.id === p.user_id
+              ? `<button class="ghost" data-edit="${p.id}">Edit</button>
+                 <button class="ghost" data-del="${p.id}">Delete</button>`
+              : ''}
+          </div>
+          <div class="comments" id="comments-${p.id}" hidden></div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('[data-like]').forEach(btn => {
+        btn.onclick = async () => {
+          const liked = btn.dataset.on === '1';
+          await api('/api/posts/' + btn.dataset.like + '/like', { method: liked ? 'DELETE' : 'POST' });
+          loadFeed();
+        };
+      });
+
+      document.querySelectorAll('[data-comments]').forEach(btn => {
+        btn.onclick = () => {
+          const box = document.getElementById('comments-' + btn.dataset.comments);
+          box.hidden = !box.hidden;
+          if (!box.hidden) loadComments(btn.dataset.comments);
+        };
+      });
+
+      document.querySelectorAll('[data-follow]').forEach(btn => {
+        btn.onclick = async () => {
+          const following = btn.dataset.on === '1';
+          await api('/api/follow/' + btn.dataset.follow, { method: following ? 'DELETE' : 'POST' });
+          loadFeed();
+        };
+      });
+
+      document.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.onclick = () => startEdit(btn.dataset.edit);
+      });
+
+      document.querySelectorAll('[data-del]').forEach(btn => {
+        btn.onclick = async () => {
+          if (!confirm('Delete this post?')) return;
+          await api('/api/posts/' + btn.dataset.del, { method: 'DELETE' });
+          loadFeed();
+        };
+      });
+    }
+
+    async function start() {
+      me = await loadNav();
+
+      if (!me) {
+        document.getElementById('welcome').hidden = false;
+        loadFeed();
+        return;
+      }
+
+      document.getElementById('composer').hidden = false;
+      document.getElementById('tabs').hidden = false;
+
+      const content = document.getElementById('content');
+      content.oninput = () => {
+        document.getElementById('count').textContent = 280 - content.value.length;
+      };
+
+      document.getElementById('post').onclick = async () => {
+        const pmsg = document.getElementById('pmsg');
+        try {
+          await api('/api/posts', { method: 'POST', body: { content: content.value } });
+          content.value = '';
+          document.getElementById('count').textContent = 280;
+          pmsg.textContent = '';
+          loadFeed();
+        } catch (err) {
+          pmsg.textContent = err.message;
+        }
+      };
+
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.onclick = () => {
+          feed = tab.dataset.feed;
+          document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+          loadFeed();
+        };
+      });
+
+      loadFeed();
+    }
+
+    start();
+  </script>
+</body>
+</html>

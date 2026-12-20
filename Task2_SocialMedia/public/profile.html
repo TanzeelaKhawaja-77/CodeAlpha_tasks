@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile - Mini Social</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="navbar">
+    <a class="brand" href="/">Mini Social</a>
+    <nav id="nav"></nav>
+  </header>
+
+  <main class="container">
+    <div class="card" id="profile-card">Loading...</div>
+    <div class="card" id="people" hidden></div>
+    <div id="feed"></div>
+  </main>
+
+  <script>
+    // Tell feed.js to load only this user's posts
+    const profileParams = new URLSearchParams(window.location.search);
+    window.FEED_URL = '/api/users/' + encodeURIComponent(profileParams.get('u') || '') + '/posts';
+  </script>
+  <script src="app.js"></script>
+  <script src="feed.js"></script>
+  <script src="profile.js"></script>
+</body>
+</html>

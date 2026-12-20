@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in - Mini Social</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1><a href="/">Mini Social</a></h1>
+    <nav></nav>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2 id="title">Log in</h2>
+
+      <form id="f">
+        <label for="username">Username</label>
+        <input id="username" type="text" required autocomplete="username">
+
+        <label for="password">Password</label>
+        <input id="password" type="password" required minlength="6">
+
+        <p><button id="submit">Log in</button></p>
+        <p id="msg" class="error"></p>
+      </form>
+
+      <p><a href="#" id="toggle">New here? Create an account</a></p>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    loadNav();
+
+    let registering = false;
+    const $ = id => document.getElementById(id);
+
+    $('toggle').onclick = e => {
+      e.preventDefault();
+      registering = !registering;
+      $('title').textContent = registering ? 'Create account' : 'Log in';
+      $('submit').textContent = registering ? 'Create account' : 'Log in';
+      $('toggle').textContent = registering ? 'Have an account? Log in' : 'New here? Create an account';
+    };
+
+    $('f').onsubmit = async e => {
+      e.preventDefault();
+      try {
+        await api(registering ? '/api/register' : '/api/login', {
+          method: 'POST',
+          body: { username: $('username').value, password: $('password').value }
+        });
+        location.href = '/';
+      } catch (err) {
+        $('msg').textContent = err.message;
+      }
+    };
+  </script>
+</body>
+</html>

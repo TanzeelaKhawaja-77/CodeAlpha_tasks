@@ -1,0 +1,163 @@
+:root {
+  --brand: #3b4a8f;
+  --brand-light: #e8ebf7;
+  --bg: #f5f6fa;
+  --line: #dde0ea;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: var(--bg);
+  color: #222;
+  line-height: 1.5;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background: var(--brand);
+  color: white;
+}
+header h1 { margin: 0; font-size: 1.4rem; }
+header a { color: white; text-decoration: none; }
+header a:hover { text-decoration: underline; }
+nav { display: flex; gap: 1.25rem; align-items: center; }
+
+main { max-width: 640px; margin: 0 auto; padding: 2rem 1rem; }
+
+.card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+label { display: block; font-weight: bold; margin: 1rem 0 0.3rem; }
+input, textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font: inherit;
+}
+
+button {
+  background: var(--brand);
+  color: white;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.6rem 1.2rem;
+  font-size: 1rem;
+  cursor: pointer;
+}
+button:hover { background: #2d3a73; }
+
+.muted { color: #6b7080; font-size: 0.9rem; }
+.error { color: #a4262c; font-weight: bold; }
+
+.row { display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; }
+
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.tab {
+  background: white;
+  color: var(--brand);
+  border: 1px solid var(--brand);
+  border-radius: 99px;
+  padding: 0.4rem 1rem;
+}
+.tab:hover { background: var(--brand-light); }
+.tab.active { background: var(--brand); color: white; }
+
+.post-head { display: flex; justify-content: space-between; gap: 1rem; }
+.post p { margin: 0.5rem 0; white-space: pre-wrap; word-wrap: break-word; }
+.actions { display: flex; gap: 0.5rem; }
+
+button.ghost {
+  background: white;
+  color: var(--brand);
+  border: 1px solid var(--brand);
+  padding: 0.3rem 0.9rem;
+  font-size: 0.9rem;
+}
+button.ghost:hover { background: var(--brand-light); }
+.comments {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #ddd;
+}
+
+.comment {
+  padding: 4px 0;
+}
+
+.comment-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.comment-form input {
+  flex: 1;
+  padding: 8px;
+}
+.user-link { color: var(--brand); font-weight: bold; text-decoration: none; }
+.user-link:hover { text-decoration: underline; }
+
+#results { margin-top: 0.5rem; }
+.person {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.person:hover { background: var(--brand-light); }
+
+.container { max-width: 640px; margin: 0 auto; padding: 2rem 1rem; }
+.post-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.post-text { margin: 0.5rem 0; white-space: pre-wrap; word-wrap: break-word; }
+
+.like-btn, .comment-toggle, .link-btn {
+  background: white;
+  color: var(--brand);
+  border: 1px solid var(--brand);
+  padding: 0.3rem 0.9rem;
+  font-size: 0.9rem;
+}
+.like-btn:hover, .comment-toggle:hover, .link-btn:hover { background: var(--brand-light); }
+.like-btn.liked { background: #fde8ea; color: #b3202c; border-color: #b3202c; }
+
+.profile-stats { display: flex; gap: 1.25rem; }
+button.following { background: white; color: var(--brand); border: 1px solid var(--brand); }
+button.stat {
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  cursor: pointer;
+}
+button.stat:hover { text-decoration: underline; background: none; }
+
+.people-head { display: flex; justify-content: space-between; align-items: center; }
+.people-head h3 { margin: 0; }
+
+.person-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.person-row:last-child { border-bottom: 0; }
+.post textarea { margin-top: 0.5rem; }
+.edit-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
