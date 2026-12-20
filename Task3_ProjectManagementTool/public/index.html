@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Management Tool - Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="auth-box">
+    <h1 id="title">Login</h1>
+
+    <input id="name" type="text" placeholder="Name" style="display:none">
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+
+    <div class="error" id="error"></div>
+    <button id="submitBtn">Login</button>
+
+    <p class="toggle">
+      <span id="toggleText">No account?</span>
+      <a id="toggleLink">Register</a>
+    </p>
+  </div>
+
+  <script src="auth.js"></script>
+</body>
+</html>

@@ -1,3 +1,4 @@
 node_modules/
 store.db
 social.db
+.env
